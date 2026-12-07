@@ -156,9 +156,9 @@
     // تهيئة OneSignal
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
-      if (ONESIGNAL_APP_ID !== "YOUR_ONESIGNAL_APP_ID") {
+      if (ONESIGNAL_APP_ID !== "c7b166ea-9b19-4efa-84b5-1b6aa0ffa86c") {
         await OneSignal.init({
-          appId: ONESIGNAL_APP_ID,
+          appId: c7b166ea-9b19-4efa-84b5-1b6aa0ffa86c,
           allowLocalhostAsSecureOrigin: true
         });
 
@@ -256,7 +256,7 @@
 
     async function syncUserWithSheet() {
       const userData = JSON.parse(localStorage.getItem("institute_parent"));
-      if (!userData || GAS_WEB_APP_URL === "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") return;
+      if (!userData || GAS_WEB_APP_URL === "https://script.google.com/macros/s/AKfycbxhm1MHX1N3LmPTDC5Gq73UFa4UrL-fJVXF49MxCLZzwTbJPvsccHAq7S8bWBne3vzhKw/exec") return;
 
       await fetch(GAS_WEB_APP_URL, {
         method: "POST",
@@ -288,7 +288,7 @@
       const container = document.getElementById("messagesList");
       if (!user) return;
 
-      if (GAS_WEB_APP_URL === "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") {
+      if (GAS_WEB_APP_URL === "https://script.google.com/macros/s/AKfycbxhm1MHX1N3LmPTDC5Gq73UFa4UrL-fJVXF49MxCLZzwTbJPvsccHAq7S8bWBne3vzhKw/exec") {
         container.innerHTML = '<div class="bg-white p-4 rounded-xl text-sm text-amber-700 border border-amber-200">يرجى ربط رابط Google Apps Script في الكود لعرض التبليغات الحقيقية.</div>';
         return;
       }
