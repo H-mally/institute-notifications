@@ -434,7 +434,12 @@
       try {
         const result = await apiPost({ action: "sendBroadcast", password, title, body, targetGroup });
         if (result.success) {
-          alert(`تم إرسال التبليغ بنجاح إلى ${result.recipientsCount ?? 0} جهاز مُفعّل!`);
+          const pushErrors = Array.isArray(result.pushErrors) ? result.pushErrors : [];
+          if (pushErrors.length) {
+            alert(`تم حفظ التبليغ وسيظهر في التطبيق، لكن حدثت مشكلة في إرسال الإشعارات إلى الهواتف:\n${pushErrors.join("\n")}`);
+          } else {
+            alert(`تم إرسال التبليغ بنجاح إلى ${result.recipientsCount ?? 0} جهاز مُفعّل!`);
+          }
           document.getElementById("msgTitleInput").value = "";
           document.getElementById("msgBodyInput").value = "";
           loadAdminStats();
@@ -459,7 +464,8 @@
 
       let data;
       try {
-        data = await apiGet({ action: "getStats", password });
+        // نرسل كلمة المرور داخل الطلب (POST) وليس في الرابط
+        data = await apiPost({ action: "getStats", password });
       } catch (e) {
         console.error(e);
         alert("تعذّر تحميل التقارير. تحقق من الإنترنت وحاول مجدداً.");
@@ -467,7 +473,11 @@
       }
 
       if (!data.success) {
-        alert("خطأ: " + (data.error || "استجابة غير متوقعة من الخادم"));
+        if (data.error === "Invalid action") {
+          alert("يرجى تحديث كود Google Apps Script إلى النسخة الجديدة ونشره (Deploy) لعرض التقارير.");
+        } else {
+          alert("خطأ: " + (data.error || "استجابة غير متوقعة من الخادم"));
+        }
         return;
       }
 
