@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوابة تبليغات المعهد</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3135/3135755.png" />
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-blue-900 text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-10">
+    <div>
+      <h1 class="text-lg font-bold">بوابة تبليغات المعهد</h1>
+      <p class="text-xs text-blue-200" id="headerSubtitle">أهلاً بكم في نظام التنبيهات الفورية</p>
+    </div>
+    <button onclick="toggleAdminView()" class="text-xs bg-blue-800 hover:bg-blue-700 px-3 py-1.5 rounded-lg border border-blue-600">
+      لوحة الإدارة
+    </button>
+  </header>
+
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+
+    <!-- iOS Install Guide Banner -->
+    <div id="iosBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-xl text-sm">
+      <p class="font-bold mb-1">📲 لمستخدمي هواتف آيفون (iPhone):</p>
+      <p>لتفعيل الإشعارات، اضغط على زر المشاركة <strong>(Share)</strong> في الأسفل ثم اختر <strong>"إضافة إلى الشاشة الرئيسية" (Add to Home Screen)</strong>، ثم افتح التطبيق من الشاشة.</p>
+    </div>
+
+    <!-- Android / Desktop Install Button -->
+    <button id="installAppBtn" class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2">
+      <span>📥 تثبيت التطبيق على شاشة الهاتف</span>
+    </button>
+
+    <!-- Parent Registration Card -->
+    <section id="registerSection" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="text-base font-bold text-blue-900 border-b pb-2">تسجيل الدخول وتفعيل التنبيهات</h2>
+      
+      <div>
+        <label class="block text-sm font-semibold mb-1">رقم/كود الطالب أو رقم الهاتف</label>
+        <input type="text" id="studentIdInput" placeholder="مثال: 2026105" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">اسم ولي الأمر / الطالب</label>
+        <input type="text" id="parentNameInput" placeholder="الاسم الثلاثي" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">الصف / الاختصاص</label>
+        <select id="gradeInput" class="w-full p-2.5 border rounded-xl bg-white">
+          <option value="الكل">عام</option>
+          <option value="BT1">BT1 - سنة أولى</option>
+          <option value="BT2">BT2 - سنة ثانية</option>
+          <option value="BT3">BT3 - سنة ثالثة</option>
+          <option value="TS1">TS1 - امتياز فني 1</option>
+          <option value="TS2">TS2 - امتياز فني 2</option>
+        </select>
+      </div>
+
+      <button onclick="registerAndSubscribe()" id="subscribeBtn" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl shadow transition">
+        🔔 حفظ البيانات وتفعيل الإشعارات
+      </button>
+    </section>
+
+    <!-- Parent Dashboard (Messages Feed) -->
+    <section id="parentFeedSection" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex justify-between items-center">
+        <div>
+          <p class="text-sm text-slate-500">مرحباً، <span id="displayParentName" class="font-bold text-slate-800"></span></p>
+          <p class="text-xs mt-1" id="notifStatusBadge">حالة الإشعارات: جاري التحقق...</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="requestPushPermission()" class="text-xs bg-blue-100 text-blue-800 px-2.5 py-1.5 rounded-lg font-semibold">تفعيل التنبيهات</button>
+          <button onclick="logoutParent()" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg">تعديل</button>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-slate-800">آخر التبليغات والتنبيهات</h3>
+        <button onclick="loadParentMessages()" class="text-xs text-blue-700 underline">تحديث القائمة</button>
+      </div>
+
+      <div id="messagesList" class="space-y-3">
+        <p class="text-center text-slate-400 text-sm py-6">جاري تحميل التبليغات...</p>
+      </div>
+    </section>
+
+    <!-- Admin Panel -->
+    <section id="adminSection" class="hidden space-y-4">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center border-b pb-2">
+          <h2 class="font-bold text-red-800">لوحة إرسال التبليغات (للإدارة)</h2>
+          <button onclick="toggleAdminView()" class="text-xs text-slate-500 underline">إغلاق</button>
+        </div>
+
+        <input type="password" id="adminPassInput" placeholder="كلمة مرور الإدارة" class="w-full p-2.5 border rounded-xl text-sm" />
+        <input type="text" id="msgTitleInput" placeholder="عنوان التبليغ (مثال: عطلة رسمية)" class="w-full p-2.5 border rounded-xl text-sm" />
+        <textarea id="msgBodyInput" rows="3" placeholder="نص التبليغ بالتفصيل..." class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+        
+        <select id="msgTargetInput" class="w-full p-2.5 border rounded-xl bg-white text-sm">
+          <option value="الكل">إرسال إلى: جميع الطلاب</option>
+          <option value="BT1">BT1 - سنة أولى</option>
+          <option value="BT2">BT2 - سنة ثانية</option>
+          <option value="BT3">BT3 - سنة ثالثة</option>
+          <option value="TS1">TS1 - امتياز فني 1</option>
+          <option value="TS2">TS2 - امتياز فني 2</option>
+        </select>
+
+        <div class="flex gap-2">
+          <button onclick="sendBroadcast()" class="flex-1 bg-red-700 hover:bg-red-800 text-white font-bold py-2.5 rounded-xl text-sm">
+            🚀 إرسال التنبيه للجميع
+          </button>
+          <button onclick="loadAdminStats()" class="bg-slate-800 text-white px-4 py-2.5 rounded-xl text-sm">
+            📊 التقارير
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Reports -->
+      <div id="adminReportsContainer" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border">
+          <h3 class="font-bold text-sm mb-2 text-blue-900">حالة تفعيل الإشعارات لدى الأهالي</h3>
+          <div id="parentsStatsList" class="text-xs space-y-1 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border">
+          <h3 class="font-bold text-sm mb-2 text-emerald-900">سجل القراءة (من قرأ الرسائل)</h3>
+          <div id="readsStatsList" class="text-xs space-y-3 max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ================= إعدادات الربط =================
+    const GAS_WEB_APP_URL = "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL";
+    const ONESIGNAL_APP_ID = "YOUR_ONESIGNAL_APP_ID";
+    // =================================================
+
+    let deferredPrompt;
+    let currentPushToken = "";
+
+    // تهيئة OneSignal
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      if (ONESIGNAL_APP_ID !== "YOUR_ONESIGNAL_APP_ID") {
+        await OneSignal.init({
+          appId: ONESIGNAL_APP_ID,
+          allowLocalhostAsSecureOrigin: true
+        });
+
+        currentPushToken = OneSignal.User.PushSubscription.id || "";
+        updateNotifUI();
+
+        OneSignal.User.PushSubscription.addEventListener("change", (event) => {
+          currentPushToken = event.current.id || "";
+          updateNotifUI();
+          syncUserWithSheet();
+        });
+      }
+    });
+
+    // كشف iOS لإظهار دليل التثبيت
+    const isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+    const isInStandaloneMode = ('standalone' in window.navigator) && (window.navigator.standalone);
+    if (isIos && !isInStandaloneMode) {
+      document.getElementById("iosBanner").classList.remove("hidden");
+    }
+
+    // زر تثبيت التطبيق PWA للأندرويد والكمبيوتر
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installAppBtn').classList.remove('hidden');
+    });
+
+    document.getElementById('installAppBtn').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById('installAppBtn').classList.add('hidden');
+      }
+    });
+
+    // التحقق من تسجيل الدخول السابق
+    window.onload = () => {
+      const savedUser = JSON.parse(localStorage.getItem("institute_parent"));
+      if (savedUser && savedUser.studentId) {
+        showParentFeed(savedUser);
+      }
+    };
+
+    async function requestPushPermission() {
+      if (window.OneSignal) {
+        await OneSignal.Notifications.requestPermission();
+        currentPushToken = OneSignal.User.PushSubscription.id || "";
+        updateNotifUI();
+        await syncUserWithSheet();
+      } else {
+        alert("يرجى التأكد من إعداد OneSignal App ID أولاً.");
+      }
+    }
+
+    function updateNotifUI() {
+      const badge = document.getElementById("notifStatusBadge");
+      if (currentPushToken) {
+        badge.innerHTML = 'حالة الإشعارات: <span class="text-emerald-600 font-bold">مُفعّلة بنجاح ✅</span>';
+      } else {
+        badge.innerHTML = 'حالة الإشعارات: <span class="text-red-600 font-bold">غير مُفعّلة ❌</span>';
+      }
+    }
+
+    async function registerAndSubscribe() {
+      const studentId = document.getElementById("studentIdInput").value.trim();
+      const parentName = document.getElementById("parentNameInput").value.trim();
+      const grade = document.getElementById("gradeInput").value;
+
+      if (!studentId || !parentName) {
+        alert("يرجى إدخال كود الطالب واسم ولي الأمر.");
+        return;
+      }
+
+      const btn = document.getElementById("subscribeBtn");
+      btn.disabled = true;
+      btn.innerText = "جاري الحفظ والتفعيل...";
+
+      try {
+        if (window.OneSignal && Notification.permission !== "granted") {
+          await OneSignal.Notifications.requestPermission();
+          currentPushToken = OneSignal.User.PushSubscription.id || "";
+        }
+      } catch (e) { console.log(e); }
+
+      const userData = { studentId, parentName, grade };
+      localStorage.setItem("institute_parent", JSON.stringify(userData));
+
+      await syncUserWithSheet();
+      btn.disabled = false;
+      btn.innerText = "🔔 حفظ البيانات وتفعيل الإشعارات";
+      showParentFeed(userData);
+    }
+
+    async function syncUserWithSheet() {
+      const userData = JSON.parse(localStorage.getItem("institute_parent"));
+      if (!userData || GAS_WEB_APP_URL === "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") return;
+
+      await fetch(GAS_WEB_APP_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "register",
+          studentId: userData.studentId,
+          parentName: userData.parentName,
+          grade: userData.grade,
+          pushToken: currentPushToken
+        })
+      });
+    }
+
+    function showParentFeed(user) {
+      document.getElementById("registerSection").classList.add("hidden");
+      document.getElementById("parentFeedSection").classList.remove("hidden");
+      document.getElementById("displayParentName").innerText = user.parentName;
+      updateNotifUI();
+      loadParentMessages();
+    }
+
+    function logoutParent() {
+      document.getElementById("parentFeedSection").classList.add("hidden");
+      document.getElementById("registerSection").classList.remove("hidden");
+    }
+
+    async function loadParentMessages() {
+      const user = JSON.parse(localStorage.getItem("institute_parent"));
+      const container = document.getElementById("messagesList");
+      if (!user) return;
+
+      if (GAS_WEB_APP_URL === "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") {
+        container.innerHTML = '<div class="bg-white p-4 rounded-xl text-sm text-amber-700 border border-amber-200">يرجى ربط رابط Google Apps Script في الكود لعرض التبليغات الحقيقية.</div>';
+        return;
+      }
+
+      container.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">جاري التحديث...</p>';
+      const res = await fetch(`${GAS_WEB_APP_URL}?action=getMessages&studentId=${encodeURIComponent(user.studentId)}`);
+      const data = await res.json();
+
+      if (!data.messages || data.messages.length === 0) {
+        container.innerHTML = '<p class="text-center text-slate-400 text-sm py-6">لا توجد تبليغات حالياً.</p>';
+        return;
+      }
+
+      container.innerHTML = data.messages.map(m => `
+        <div onclick="markAsRead('${m.msgId}', this)" class="bg-white p-4 rounded-2xl shadow-sm border ${m.isRead ? 'border-slate-200' : 'border-blue-500 ring-1 ring-blue-200'} cursor-pointer transition">
+          <div class="flex justify-between items-start mb-1">
+            <h4 class="font-bold text-blue-950">${m.title}</h4>
+            <span class="text-[11px] px-2 py-0.5 rounded-full ${m.isRead ? 'bg-slate-100 text-slate-500' : 'bg-blue-100 text-blue-800 font-bold'}">
+              ${m.isRead ? 'مقروءة ✓✓' : 'جديد • اضغط للتأكيد'}
+            </span>
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed my-2">${m.body}</p>
+          <div class="flex justify-between text-[11px] text-slate-400 border-t pt-2">
+            <span>الفئة: ${m.targetGroup}</span>
+            <span>${m.sentAt}</span>
+          </div>
+        </div>
+      `).join("");
+
+      // تسجيل القراءة تلقائياً لأحدث رسالة غير مقروءة عند فتح التطبيق
+      const unread = data.messages.filter(m => !m.isRead);
+      for (const msg of unread) {
+        await sendReadReceipt(msg.msgId, user.studentId);
+      }
+    }
+
+    async function markAsRead(msgId, cardEl) {
+      const user = JSON.parse(localStorage.getItem("institute_parent"));
+      if (!user) return;
+      await sendReadReceipt(msgId, user.studentId);
+      loadParentMessages();
+    }
+
+    async function sendReadReceipt(msgId, studentId) {
+      await fetch(GAS_WEB_APP_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "markRead",
+          msgId: msgId,
+          studentId: studentId
+        })
+      });
+    }
+
+    // ================= وظائف الإدارة =================
+    function toggleAdminView() {
+      const adminSec = document.getElementById("adminSection");
+      adminSec.classList.toggle("hidden");
+    }
+
+    async function sendBroadcast() {
+      const password = document.getElementById("adminPassInput").value;
+      const title = document.getElementById("msgTitleInput").value.trim();
+      const body = document.getElementById("msgBodyInput").value.trim();
+      const targetGroup = document.getElementById("msgTargetInput").value;
+
+      if (!password || !title || !body) {
+        alert("يرجى تعبئة كلمة المرور وعنوان ونص التبليغ.");
+        return;
+      }
+
+      const res = await fetch(GAS_WEB_APP_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "sendBroadcast",
+          password,
+          title,
+          body,
+          targetGroup
+        })
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        alert(`تم إرسال التبليغ بنجاح إلى ${result.recipientsCount} جهاز مُفعّل!`);
+        document.getElementById("msgTitleInput").value = "";
+        document.getElementById("msgBodyInput").value = "";
+        loadAdminStats();
+      } else {
+        alert("خطأ: " + result.error);
+      }
+    }
+
+    async function loadAdminStats() {
+      const password = document.getElementById("adminPassInput").value;
+      if (!password) {
+        alert("أدخل كلمة مرور الإدارة لعرض التقارير.");
+        return;
+      }
+
+      const res = await fetch(`${GAS_WEB_APP_URL}?action=getStats&password=${encodeURIComponent(password)}`);
+      const data = await res.json();
+
+      if (!data.success) {
+        alert("خطأ: " + data.error);
+        return;
+      }
+
+      document.getElementById("adminReportsContainer").classList.remove("hidden");
+
+      // عرض الأهالي وحالة التفعيل
+      document.getElementById("parentsStatsList").innerHTML = data.parents.map(p => `
+        <div class="flex justify-between py-1.5 border-b">
+          <span><strong>${p.parentName}</strong> (${p.studentId} - ${p.grade})</span>
+          <span>${p.enabled}</span>
+        </div>
+      `).join("");
+
+      // عرض الرسائل ومن قرأها
+      document.getElementById("readsStatsList").innerHTML = data.messages.map(m => `
+        <div class="p-2.5 bg-slate-50 rounded-xl border">
+          <div class="flex justify-between font-bold text-slate-800">
+            <span>${m.title}</span>
+            <span class="text-emerald-700">قرأها: ${m.readCount} من ${m.sentCount}</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-1">${m.sentAt}</p>
+          <div class="text-[11px] text-slate-700 mt-1">
+            ${m.readers.length > 0 
+              ? "القراء: " + m.readers.map(r => `${r.parentName} (${r.readAt})`).join(" | ")
+              : "لم يقرأها أحد بعد"}
+          </div>
+        </div>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
